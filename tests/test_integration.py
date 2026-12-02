@@ -125,6 +125,92 @@ class SimulatorTests(unittest.TestCase):
         self.assert_schedule(trace, [("RUN", p) for p in (1, 1, 1, 1, 2, 3)])
         self.assertEqual(data["policy_details"]["preemptions"], 0)
 
+    # Priority, I/O return preempts a lower-priority process, switch cost 0.
+    # P1(arr 0, prio 1, cpu 2, io 3, cpu 2)  P2(arr 0, prio 5, cpu 6)
+    #   t=0    : P1 and P2 arrive, P1 (prio 1) wins -> first dispatch, free
+    #   t=0-2  : P1 runs its first burst
+    #   t=2    : P1 blocks until 2+3=5 -> P2 dispatched (switch #1)
+    #   t=2-5  : P2 runs 3 ticks (3 left)
+    #   t=5    : P1 returns, prio 1 < 5 -> preempt P2 (preemption #1),
+    #            P1 dispatched (switch #2), P2 READY again since t=5
+    #   t=5-7  : P1 runs its last burst, done at 7
+    #   t=7    : P2 dispatched (switch #3), runs 7-10, done at 10
+    # Expected Gantt: 11 222 11 222
+    # Waiting: P1 = 0 (ran at 0 and at its return at 5)
+    #          P2 = (2-0) + (7-5) = 4
+    # Turnaround: P1 = 7 = 4 cpu + 3 io + 0, P2 = 10 = 6 cpu + 4 wait
+    def test_priority_io_return_preempts(self):
+        trace, data = self.simulate("1,0,1,2,3,2\n2,0,5,6\n", "priority")
+        self.assert_schedule(trace, [("RUN", p) for p in (1, 1, 2, 2, 2, 1, 1, 2, 2, 2)])
+        self.assertEqual(data["policy_details"]["preemptions"], 1)
+        self.assertEqual(data["summary"]["context_switches"], 3)
+        p = data["processes"]
+        self.assertEqual([r["waiting"] for r in p], [0, 4])
+        self.assertEqual([r["turnaround"] for r in p], [7, 10])
+        self.assertEqual(p[0]["io_time"], 3)
+
+    # Priority, preemptive, switch cost 2.
+    # P1(arr 0, prio 4, cpu 5)  P2(arr 1, prio 1, cpu 2)  P3(arr 2, prio 0, cpu 1)
+    #   t=0      : P1 first dispatch (free), RUN P1 (4 left)
+    #   t=1      : P2 arrives, 1 < 4 -> preempt P1 (preemption #1), P1 READY at 1
+    #              dispatch P2 (switch #1): SWITCH 2 at t=1,2
+    #   t=2      : P3 (prio 0) arrives, but P2 is reserved and cannot be
+    #              preempted before its first RUN tick -> SWITCH 2 continues
+    #   t=3      : RUN P2 (1 left)
+    #   t=4      : P3 0 < 1 -> preempt P2 (preemption #2), P2 READY at 4
+    #              dispatch P3 (switch #2): SWITCH 3 at t=4,5; RUN P3 at t=6
+    #   t=7      : P3 done. READY = P1(4), P2(1) -> P2 (switch #3)
+    #              SWITCH 2 at t=7,8; RUN P2 at t=9, done at 10
+    #   t=10     : P1 (switch #4): SWITCH 1 at t=10,11; RUN P1 t=12-15, done at 16
+    # Expected: R1 S2 S2 R2 S3 S3 R3 S2 S2 R2 S1 S1 R1 R1 R1 R1  (16 ticks)
+    # Waiting:  P1 = 12-1 = 11              response 0-0 = 0
+    #           P2 = (3-1) + (9-4) = 7      response 3-1 = 2
+    #           P3 = 6-2 = 4                response 6-2 = 4
+    # Turnaround: P1 = 16 = 5+11, P2 = 9 = 2+7, P3 = 5 = 1+4
+    def test_priority_preemption_with_switch_cost(self):
+        trace, data = self.simulate("1,0,4,5\n2,1,1,2\n3,2,0,1\n", "priority", 2)
+        expected = [("RUN", 1), ("SWITCH", 2), ("SWITCH", 2), ("RUN", 2),
+                    ("SWITCH", 3), ("SWITCH", 3), ("RUN", 3),
+                    ("SWITCH", 2), ("SWITCH", 2), ("RUN", 2),
+                    ("SWITCH", 1), ("SWITCH", 1)] + [("RUN", 1)] * 4
+        self.assert_schedule(trace, expected)
+        self.assertEqual(data["summary"]["context_switches"], 4)
+        self.assertEqual(data["summary"]["switch_ticks"], 8)
+        self.assertEqual(data["policy_details"]["preemptions"], 2)
+        p = data["processes"]
+        self.assertEqual([r["waiting"] for r in p], [11, 7, 4])
+        self.assertEqual([r["response"] for r in p], [0, 2, 4])
+        self.assertEqual([r["turnaround"] for r in p], [16, 9, 5])
+
+    # Priority starvation, no aging, switch cost 0.
+    # P1(arr 1, prio 9, cpu 2) is short but low priority.
+    # P2..P7 (prio 1, cpu 10) arrive at 0, 10, 20, 30, 40, 50: each one
+    # arrives exactly when the previous one finishes.
+    #   t=0-10  : P2 runs (P1 arrives at 1, prio 9 > 1 -> no preemption)
+    #   t=10    : P2 done, P3 arrives -> READY = P1(9), P3(1) -> P3 wins
+    #   ...       same at t=20 (P4), 30 (P5), 40 (P6), 50 (P7)
+    #   t=60    : nothing better left -> P1 finally runs t=60-62
+    # Expected Gantt: 2x10 3x10 4x10 5x10 6x10 7x10 1x2, 6 switches, 0 preemptions
+    # P1: waiting = response = max continuous ready wait = 60-1 = 59
+    # P2..P7: waiting 0. Excessive wait is strictly "> threshold", so
+    # threshold 58 -> 1 excessive process, threshold 59 -> 0.
+    def test_priority_starvation_without_aging(self):
+        workload = "1,1,9,2\n" + "".join(f"{p},{10 * (p - 2)},1,10\n" for p in range(2, 8))
+        trace, data = self.simulate(workload, "priority", 0, "--starvation-threshold", "58")
+        self.assert_schedule(trace, [("RUN", p) for p in range(2, 8) for _ in range(10)] +
+                             [("RUN", 1)] * 2)
+        self.assertEqual(data["policy_details"]["preemptions"], 0)
+        self.assertEqual(data["summary"]["context_switches"], 6)
+        p = data["processes"]
+        self.assertEqual((p[0]["waiting"], p[0]["response"]), (59, 59))
+        self.assertEqual(p[0]["max_continuous_ready_wait"], 59)
+        self.assertTrue(p[0]["excessive_wait"])
+        self.assertEqual([r["waiting"] for r in p[1:]], [0] * 6)
+        self.assertEqual(data["summary"]["max_continuous_ready_wait"], 59)
+        self.assertEqual(data["summary"]["excessive_wait_processes"], 1)
+        _, data = self.simulate(workload, "priority", 0, "--starvation-threshold", "59")
+        self.assertEqual(data["summary"]["excessive_wait_processes"], 0)
+
     def test_mlfq_bottom_aging_and_boost_at_exact_boundaries(self):
         workload = "1,0,0,205\n" + "".join(f"{p},19,0,4\n" for p in range(2, 67))
         trace, data = self.simulate(workload, "mlfq")

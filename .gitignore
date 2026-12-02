@@ -3,3 +3,4 @@
 /results.json
 /trace.csv
 __pycache__/
+.DS_Store
