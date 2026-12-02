@@ -155,11 +155,11 @@ static void prio_on_exit(Process *p)
 
 /* The engine uses this variable to run Priority scheduling. */
 Scheduler priority_scheduler = {
-    "PRIORITY",
-    prio_init,
-    prio_on_arrival,
-    prio_on_unblock,
-    prio_pick_next,
-    prio_should_preempt,
-    prio_on_exit
+    .name = "PRIORITY",
+    .init = prio_init,
+    .on_arrival = prio_on_arrival,
+    .on_unblock = prio_on_unblock,
+    .pick_next = prio_pick_next,
+    .should_preempt = prio_should_preempt,
+    .on_exit = prio_on_exit,
 };

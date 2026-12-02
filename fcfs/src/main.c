@@ -1,7 +1,11 @@
 #include "simulation.h"
+#ifdef TEAM_SIMULATOR
+#include "engine.h"
+#endif
 
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -45,6 +49,11 @@ static bool same_existing_file(const char *first, const char *second)
 static void usage(FILE *output, const char *program)
 {
     (void)fprintf(output, "Usage: %s WORKLOAD.csv [options]\n"
+#ifdef TEAM_SIMULATOR
+                  "  --policy NAME             fcfs, priority, rr, sjf, srtf, mlfq, aadrr (default fcfs)\n"
+                  "  --quantum N               Fixed RR quantum (default 4)\n"
+                  "  --priority-preemptive N   Priority mode (1 preemptive default, 0 non-preemptive)\n"
+#endif
                   "  --switch-cost N           Context-switch ticks (default 1)\n"
                   "  --tick-limit N            Maximum executed ticks (default 1000000)\n"
                   "  --starvation-threshold N  Excessive continuous wait (default 50)\n"
@@ -87,11 +96,38 @@ int main(int argc, char **argv)
     const char *trace_path = "trace.csv";
     const char *json_path = "results.json";
     SimConfig config = sim_default_config();
+#ifdef TEAM_SIMULATOR
+    EngineOptions options = engine_default_options();
+#endif
     for (int i = 2; i < argc; i += 2) {
         if (i + 1 >= argc) {
             (void)fprintf(stderr, "Error: missing value for '%s'\n", argv[i]);
             return EXIT_FAILURE;
         }
+#ifdef TEAM_SIMULATOR
+        if (strcmp(argv[i], "--policy") == 0) {
+            if (!engine_parse_policy(argv[i + 1], &options.policy)) {
+                (void)fprintf(stderr, "Error: unknown policy '%s'\n", argv[i + 1]);
+                return EXIT_FAILURE;
+            }
+            continue;
+        }
+        bool is_quantum = strcmp(argv[i], "--quantum") == 0;
+        if (is_quantum || strcmp(argv[i], "--priority-preemptive") == 0) {
+            int64_t n;
+            if (!parse_option_number(argv[i + 1], &n) ||
+                (is_quantum ? n < 1 || n > INT_MAX : n > 1)) {
+                (void)fprintf(stderr, "Error: invalid value for %s\n", argv[i]);
+                return EXIT_FAILURE;
+            }
+            if (is_quantum) {
+                options.rr_quantum = (int)n;
+            } else {
+                options.priority_preemptive = n == 1;
+            }
+            continue;
+        }
+#endif
         if (strcmp(argv[i], "--trace") == 0) {
             trace_path = argv[i + 1];
         } else if (strcmp(argv[i], "--json") == 0) {
@@ -152,7 +188,12 @@ int main(int argc, char **argv)
         (void)fprintf(stderr, "Error: cannot create temporary trace stream\n");
         goto cleanup;
     }
-    if (!simulation_run(workload, &config, trace, result, error, sizeof(error))) {
+#ifdef TEAM_SIMULATOR
+    bool ran = engine_run(workload, &config, &options, trace, result, error, sizeof(error));
+#else
+    bool ran = simulation_run(workload, &config, trace, result, error, sizeof(error));
+#endif
+    if (!ran) {
         (void)fprintf(stderr, "Error: %s\n", error);
         goto cleanup;
     }

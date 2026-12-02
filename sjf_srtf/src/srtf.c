@@ -120,11 +120,11 @@ static void srtf_on_exit(Process *p)
 
 /* The engine uses this variable to run SRTF. */
 Scheduler srtf_scheduler = {
-    "SRTF",
-    srtf_init,
-    srtf_on_arrival,
-    srtf_on_unblock,
-    srtf_pick_next,
-    srtf_should_preempt,
-    srtf_on_exit
+    .name = "SRTF",
+    .init = srtf_init,
+    .on_arrival = srtf_on_arrival,
+    .on_unblock = srtf_on_unblock,
+    .pick_next = srtf_pick_next,
+    .should_preempt = srtf_should_preempt,
+    .on_exit = srtf_on_exit,
 };

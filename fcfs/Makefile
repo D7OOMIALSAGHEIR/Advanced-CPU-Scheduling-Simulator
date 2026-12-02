@@ -4,7 +4,7 @@ CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2
 LDLIBS = -lm
 SANFLAGS = -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
 
-CORE = src/fcfs.c src/simulation.c src/workload.c
+CORE = src/fcfs.c src/simulation.c src/workload.c src/results.c
 HEADERS = include/fcfs.h include/simulation.h
 ADAPTER = src/fcfs.c integration/team_fcfs.c
 ADAPTER_HEADERS = include/fcfs.h integration/team_fcfs.h integration/observed_headers/process.h integration/observed_headers/scheduler.h
