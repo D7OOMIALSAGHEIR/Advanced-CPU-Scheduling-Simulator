@@ -13,6 +13,8 @@ typedef struct {
     int rr_quantum;
     bool priority_preemptive;
     int64_t priority_aging; /* 0 = off; only valid with POLICY_PRIORITY. */
+    int aadrr_a;            /* AADRR rank weight on remaining CPU burst. */
+    int aadrr_b;            /* AADRR rank weight on priority number. */
 } EngineOptions;
 
 EngineOptions engine_default_options(void);

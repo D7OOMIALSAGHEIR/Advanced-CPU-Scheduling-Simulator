@@ -1,0 +1,21 @@
+RR team simulator (1 tick = 1 ms)
+Dispatches: 36 | Preemptions: 16 | Boosts: 0 | Aging promotions: 0
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     15    0      72     51    72     0     32
+2    3       4        14    0     4      99     82    96     1     37
+3    5       3        5     11    9      83     62    78     4     36
+4    8       0        19    0     12     142    115   134    4     36
+5    10      1        6     13    22     107    78    97     12    38
+6    10      0        16    0     25     133    107   123    15    34
+7    13      1        6     11    33     114    84    101    20    33
+8    16      2        18    0     39     145    111   129    23    33
+9    17      5        8     11    49     128    92    111    32    33
+10   20      0        12    0     53     124    92    104    33    35
+Completed: 10/10 | Total: 145 | RUN: 110 | IDLE: 0 | SWITCH: 35
+Average waiting: 87.400000 | Turnaround: 104.500000 | Response: 14.400000
+Throughput/100 ticks: 6.896552 | Useful CPU utilization: 75.862069%
+Context switches: 35 | Max continuous ready wait: 38 | Excessive-wait processes: 0
+Jain fairness (CPU service / turnaround): 0.895508659
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

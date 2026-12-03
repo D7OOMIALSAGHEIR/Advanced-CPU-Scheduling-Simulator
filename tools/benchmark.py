@@ -23,7 +23,7 @@ SETTINGS = {
     "sjf": "trace-known next burst",
     "srtf": "trace-known remaining burst",
     "mlfq": "q0=2..4;q1=4..8;q2=8..16;q3=FCFS;age=50;boost=200;estimate_initial=4",
-    "aadrr": "quantum=2..16;busy_at=4;estimate_initial=4;EWMA_alpha=0.5",
+    "aadrr": "rank=10*burst+5*priority;DTQ=median remaining burst per cycle;finish if rem<=DTQ+sqrt(DTQ)",
 }
 
 
@@ -77,8 +77,11 @@ def validate(path, result, config, expected, policy):
                     q = int(row["quantum"])
                     estimate = int(row["estimate"])
                     count = int(row["ready_count"])
-                    proposed = (estimate + 1) // 2 if count >= 4 else estimate
-                    require(count >= 1 and q == max(2, min(proposed, 16)), "AADRR decision rule")
+                    # estimate = cycle DTQ; slice is the DTQ, or the whole remaining
+                    # burst when it fits in DTQ + floor(sqrt(DTQ)) (paper's rule).
+                    limit = estimate + math.isqrt(estimate)
+                    require(count >= 1 and estimate >= 1 and 1 <= q <= limit,
+                            "AADRR decision rule")
                     new_quanta.append({"time": i, "pid": pid, "quantum": q,
                                        "estimate": estimate, "ready_count": count})
             if kind == "SWITCH":

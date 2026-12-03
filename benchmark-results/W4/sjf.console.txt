@@ -1,0 +1,31 @@
+SJF team simulator (1 tick = 1 ms)
+Dispatches: 48 | Preemptions: 0 | Boosts: 0 | Aging promotions: 0
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     16    0      24     2     24     0     1
+2    3       2        5     14    4      30     8     27     1     4
+3    6       1        7     14    7      38     11    32     1     6
+4    9       3        7     16    14     44     12    35     5     6
+5    12      4        7     16    39     64     29    52     27    27
+6    15      1        5     16    20     56     20    41     5     14
+7    18      4        7     18    49     78     35    60     31    31
+8    21      4        5     14    57     80     40    59     36    36
+9    160     1        46    1     161    646    439   486    1     438
+10   162     2        38    2     229    289    87    127    67    67
+11   164     3        38    3     178    375    170   211    14    156
+12   166     4        46    3     250    538    323   372    84    239
+13   168     2        46    3     195    677    460   509    27    433
+14   170     4        42    1     399    467    254   297    229   229
+15   172     4        42    3     290    398    181   226    118   118
+16   174     4        42    2     212    588    370   414    38    332
+17   176     1        50    2     311    708    480   532    135   345
+18   178     3        42    3     424    486    263   308    246   246
+19   180     1        46    1     487    561    334   381    307   307
+20   182     0        46    2     332    615    385   433    150   235
+Completed: 20/20 | Total: 708 | RUN: 573 | IDLE: 88 | SWITCH: 47
+Average waiting: 195.150000 | Turnaround: 231.300000 | Response: 76.100000
+Throughput/100 ticks: 2.824859 | Useful CPU utilization: 80.932203%
+Context switches: 47 | Max continuous ready wait: 438 | Excessive-wait processes: 12
+Jain fairness (CPU service / turnaround): 0.872504233
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

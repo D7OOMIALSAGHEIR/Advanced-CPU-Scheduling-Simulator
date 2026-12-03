@@ -145,40 +145,84 @@ static void mlfq_aging_and_boost(void)
     puts("PASS MLFQ exact aging threshold, boost precedence and blocked-process boost");
 }
 
-static void aadrr_load_and_history(void)
+static Process *arrive_with(Scheduler *policy, size_t index, int64_t remaining, int priority)
+{
+    processes[index].remaining = remaining;
+    processes[index].priority = priority;
+    processes[index].arrival = 0;
+    return arrive(policy, index, 0);
+}
+
+/* Run a slice: the harness has no engine, so it lowers remaining itself. */
+static void serve(Scheduler *policy, Process *p, int64_t ticks)
+{
+    run_ticks(policy, p, ticks);
+    p->remaining -= ticks;
+}
+
+static void aadrr_paper_example_and_cycles(void)
 {
     Scheduler *s = &aadrr_scheduler;
-    reset(s);
-    Process *a = arrive(s, 0, 0);
-    Process *b = arrive(s, 1, 0);
-    (void)arrive(s, 2, 0);
-    (void)arrive(s, 3, 0);
-    select_process(s, a, -1, 2);
-    DispatchInfo info = s->dispatch_info(a);
-    assert(info.estimate == 4 && info.ready_count == 4);
-    run_ticks(s, a, 1);
-    assert(!s->should_preempt(a));
-    run_ticks(s, a, 1);
-    assert(s->should_preempt(a));
-    s->on_unblock(a);
-    select_process(s, b, -1, 2);
-    assert(s->dispatch_info(b).estimate == 4); /* Different true bursts do not affect guesses. */
 
+    /* Section III-A of the paper: A=10, B=5, all arrive at 0.
+       Ranks 90, 45, 75 -> order P2, P3, P1; median burst 6 = DTQ. */
+    assert(aadrr_set_weights(10, 5) == 0);
     reset(s);
-    a = arrive(s, 0, 0);
-    select_process(s, a, -1, 4);
-    run_ticks(s, a, 20);
-    assert(!s->should_preempt(a)); /* No preemption with an empty ready queue. */
-    s->burst_end(a, 20, true);
+    Process *p1 = arrive_with(s, 0, 8, 2);
+    Process *p2 = arrive_with(s, 1, 4, 1);
+    Process *p3 = arrive_with(s, 2, 6, 3);
+    select_process(s, p2, -1, 4);
+    assert(s->dispatch_info(p2).estimate == 6 && s->dispatch_info(p2).ready_count == 3);
+    serve(s, p2, 4);
+    select_process(s, p3, -1, 6);
+    serve(s, p3, 6);
+    select_process(s, p1, -1, 8); /* 8 <= 6 + sqrt(6): finish now. */
+    assert(aadrr_cycles() == 1);
+
+    /* Cycle rule: newcomers and preempted work wait for the next cycle. */
+    reset(s);
+    Process *a = arrive_with(s, 0, 10, 0);
+    Process *b = arrive_with(s, 1, 3, 0);
+    select_process(s, b, -1, 3);          /* DTQ = round-half-up (3+10)/2 = 7 */
+    assert(s->dispatch_info(b).estimate == 7);
+    serve(s, b, 3);
+    Process *c = arrive_with(s, 2, 2, 0); /* arrives during cycle 1 */
+    select_process(s, a, -1, 7);          /* 10 > 7 + 2: cut at 7 */
+    serve(s, a, 6);
+    assert(!s->should_preempt(a));
+    serve(s, a, 1);
+    assert(s->should_preempt(a));         /* C is waiting */
+    a->state = READY;
     s->on_unblock(a);
-    select_process(s, a, -1, 12);
-    assert(s->dispatch_info(a).estimate == 12);
-    s->burst_end(a, 100, true);
-    s->on_unblock(a);
-    select_process(s, a, -1, 16);
-    assert(s->dispatch_info(a).estimate == 56);
+    select_process(s, c, -1, 2);          /* cycle 2 re-ranks: C (20), A (30) */
+    assert(s->dispatch_info(c).estimate == 3);
+    serve(s, c, 2);
+    select_process(s, a, -1, 3);
+    assert(aadrr_cycles() == 2);
+
+    /* Empty ready queue: the quantum is renewed, no preemption. */
+    reset(s);
+    a = arrive_with(s, 0, 50, 0);
+    b = arrive_with(s, 1, 2, 0);
+    select_process(s, b, -1, 2);
+    serve(s, b, 2);
+    select_process(s, a, -1, 26);         /* DTQ 26, 50 > 26 + 5 */
+    serve(s, a, 26);
+    assert(!s->should_preempt(a));
+    serve(s, a, 26);
+    assert(!s->should_preempt(a));
+
+    /* Weights: pure priority order, and invalid pairs keep the old ones. */
+    assert(aadrr_set_weights(0, 1) == 0);
+    reset(s);
+    a = arrive_with(s, 0, 2, 3);
+    b = arrive_with(s, 1, 9, 0);
+    select_process(s, b, -1, 6);          /* priority 0 first despite 9 > 2;
+                                             DTQ = (2+9+1)/2 = 6, 9 > 6 + 2 */
+    assert(aadrr_set_weights(0, 0) == -1 && aadrr_set_weights(-1, 5) == -1);
+    assert(aadrr_set_weights(10, 5) == 0);
     s->cleanup();
-    puts("PASS AADRR FIFO, observed load, expiry, history-only adaptation and bounds");
+    puts("PASS AADRR paper example, rank order, median DTQ, sqrt rule, cycles, renewal, weights");
 }
 
 int main(void)
@@ -186,7 +230,7 @@ int main(void)
     mlfq_carry_and_io();
     mlfq_bottom_fifo();
     mlfq_aging_and_boost();
-    aadrr_load_and_history();
+    aadrr_paper_example_and_cycles();
     puts("4/4 adaptive policy test groups passed.");
     return 0;
 }

@@ -1,0 +1,39 @@
+{
+  "policy": "SRTF",
+  "tick_ms": 1,
+  "config": {"switch_cost": 1, "tick_limit": 1000000, "starvation_threshold": 50},
+  "policy_details": {"rr_quantum": 0, "priority_preemptive": false, "priority_aging": 0, "dispatches": 15, "preemptions": 1, "boosts": 0, "aging_promotions": 0, "aadrr_a": 0, "aadrr_b": 0, "aadrr_cycles": 0},
+  "processes": [
+    {"pid": 1, "arrival": 0, "priority": 9, "state": "DONE", "cpu_time": 42, "io_time": 0, "first_run": 68, "completion": 110, "waiting": 68, "turnaround": 110, "response": 68, "max_continuous_ready_wait": 68, "excessive_wait": true},
+    {"pid": 2, "arrival": 0, "priority": 8, "state": "DONE", "cpu_time": 30, "io_time": 0, "first_run": 0, "completion": 67, "waiting": 37, "turnaround": 67, "response": 0, "max_continuous_ready_wait": 37, "excessive_wait": false},
+    {"pid": 3, "arrival": 1, "priority": 2, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 2, "completion": 3, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 4, "arrival": 2, "priority": 0, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 14, "completion": 17, "waiting": 12, "turnaround": 15, "response": 12, "max_continuous_ready_wait": 12, "excessive_wait": false},
+    {"pid": 5, "arrival": 3, "priority": 2, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 4, "completion": 5, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 6, "arrival": 4, "priority": 0, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 18, "completion": 21, "waiting": 14, "turnaround": 17, "response": 14, "max_continuous_ready_wait": 14, "excessive_wait": false},
+    {"pid": 7, "arrival": 5, "priority": 0, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 6, "completion": 7, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 8, "arrival": 6, "priority": 1, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 22, "completion": 25, "waiting": 16, "turnaround": 19, "response": 16, "max_continuous_ready_wait": 16, "excessive_wait": false},
+    {"pid": 9, "arrival": 7, "priority": 0, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 8, "completion": 9, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 10, "arrival": 8, "priority": 2, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 26, "completion": 29, "waiting": 18, "turnaround": 21, "response": 18, "max_continuous_ready_wait": 18, "excessive_wait": false},
+    {"pid": 11, "arrival": 9, "priority": 1, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 10, "completion": 11, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 12, "arrival": 10, "priority": 2, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 30, "completion": 33, "waiting": 20, "turnaround": 23, "response": 20, "max_continuous_ready_wait": 20, "excessive_wait": false},
+    {"pid": 13, "arrival": 11, "priority": 1, "state": "DONE", "cpu_time": 1, "io_time": 0, "first_run": 12, "completion": 13, "waiting": 1, "turnaround": 2, "response": 1, "max_continuous_ready_wait": 1, "excessive_wait": false},
+    {"pid": 14, "arrival": 12, "priority": 0, "state": "DONE", "cpu_time": 3, "io_time": 0, "first_run": 34, "completion": 37, "waiting": 22, "turnaround": 25, "response": 22, "max_continuous_ready_wait": 22, "excessive_wait": false}
+  ],
+  "summary": {
+    "completed": 14,
+    "total_ticks": 110,
+    "run_ticks": 96,
+    "idle_ticks": 0,
+    "switch_ticks": 14,
+    "context_switches": 14,
+    "average_waiting": 15.2142857143,
+    "average_turnaround": 22.0714285714,
+    "average_response": 12.5714285714,
+    "throughput_per_100_ticks": 12.7272727273,
+    "useful_cpu_utilization": 0.872727272727,
+    "max_continuous_ready_wait": 68,
+    "excessive_wait_processes": 1,
+    "jain_fairness": 0.810624009587,
+    "invariants_passed": true
+  }
+}

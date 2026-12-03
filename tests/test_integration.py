@@ -372,13 +372,25 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(data["policy_details"]["aging_promotions"], 3)
 
     def test_aadrr_logs_observed_quantum_changes(self):
+        # One process, CPU 1 / I/O 0 / CPU 1: each cycle has one member, so the
+        # DTQ (median remaining burst) is 1 in both cycles.
         trace, data = self.simulate("1,0,0,1,0,1\n", "aadrr")
         self.assertEqual([(row["estimate"], row["quantum"], row["ready_count"]) for row in trace],
-                         [("4", "4", "1"), ("3", "3", "1")])
+                         [("1", "1", "1"), ("1", "1", "1")])
         self.assertEqual(data["summary"]["context_switches"], 0)
+        self.assertEqual(data["policy_details"]["aadrr_a"], 10)
+        self.assertEqual(data["policy_details"]["aadrr_b"], 5)
+        # Paper example (Sec. III-A): bursts 8/4/6, priorities 2/1/3, A=10, B=5.
+        # Ranks 90/45/75 -> P2, P3, P1; DTQ 6; P1 (8 <= 6 + sqrt 6) finishes.
+        paper = "1,0,2,8\n2,0,1,4\n3,0,3,6\n"
+        trace, data = self.simulate(paper, "aadrr", 0)
+        runs = [(row["pid"], row["estimate"], row["quantum"]) for row in trace
+                if row["dispatch"] == "1"]
+        self.assertEqual(runs, [("2", "6", "4"), ("3", "6", "6"), ("1", "6", "8")])
+        self.assertEqual(data["policy_details"]["aadrr_cycles"], 1)
         busy = "".join(f"{p},0,0,5\n" for p in range(1, 5))
         trace, _ = self.simulate(busy, "aadrr")
-        self.assertEqual((trace[0]["quantum"], trace[0]["ready_count"]), ("2", "4"))
+        self.assertEqual((trace[0]["quantum"], trace[0]["ready_count"]), ("5", "4"))
 
     def test_invalid_input_and_options(self):
         for source, opts, message in (

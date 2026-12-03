@@ -1,0 +1,31 @@
+AADRR team simulator (1 tick = 1 ms)
+Dispatches: 52 | Preemptions: 4 | Boosts: 0 | Aging promotions: 0
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     16    0      26     4     26     0     3
+2    3       2        5     14    4      43     21    40     1     14
+3    6       1        7     14    7      47     20    41     1     11
+4    9       3        7     16    14     65     33    56     5     27
+5    12      4        7     16    22     69     34    57     10    14
+6    15      1        5     16    18     63     27    48     3     19
+7    18      4        7     18    33     75     32    57     15    15
+8    21      4        5     14    37     71     31    50     16    16
+9    160     1        46    1     161    609    402   449    1     350
+10   162     2        38    2     250    356    154   194    88    88
+11   164     3        38    3     195    400    195   236    31    164
+12   166     4        46    3     271    500    285   334    105   180
+13   168     2        46    3     178    623    406   455    10    381
+14   170     4        42    1     313    661    448   491    143   305
+15   172     4        42    3     292    423    206   251    120   120
+16   174     4        42    2     212    527    309   353    38    271
+17   176     1        50    2     229    616    388   440    53    302
+18   178     3        42    3     449    642    419   464    271   271
+19   180     1        46    1     424    684    457   504    244   244
+20   182     0        46    2     357    711    481   529    175   306
+Completed: 20/20 | Total: 711 | RUN: 573 | IDLE: 87 | SWITCH: 51
+Average waiting: 217.600000 | Turnaround: 253.750000 | Response: 66.500000
+Throughput/100 ticks: 2.812940 | Useful CPU utilization: 80.590717%
+Context switches: 51 | Max continuous ready wait: 381 | Excessive-wait processes: 12
+Jain fairness (CPU service / turnaround): 0.918185119
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

@@ -73,6 +73,9 @@ typedef struct {
     int64_t preemptions;
     size_t priority_boosts;
     size_t aging_promotions;
+    int aadrr_a;          /* 0 unless the policy is AADRR. */
+    int aadrr_b;
+    int64_t aadrr_cycles;
 } SimResult;
 
 SimConfig sim_default_config(void);

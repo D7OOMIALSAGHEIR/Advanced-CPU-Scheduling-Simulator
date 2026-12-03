@@ -1,0 +1,21 @@
+PRIORITY team simulator (1 tick = 1 ms)
+Dispatches: 23 | Preemptions: 3 | Boosts: 0 | Aging promotions: 0
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     15    0      70     49    70     0     48
+2    3       4        14    0     4      121    104   118    1     99
+3    5       3        5     11    6      113    92    108    1     90
+4    8       0        19    0     9      28     1     20     1     1
+5    10      1        6     13    62     83     54    73     52    52
+6    10      0        16    0     29     45     19    35     19    19
+7    13      1        6     11    65     85     55    72     52    52
+8    16      2        18    0     77     101    67    85     61    61
+9    17      5        8     11    122    141    105   124    105   105
+10   20      0        12    0     46     58     26    38     26    26
+Completed: 10/10 | Total: 141 | RUN: 110 | IDLE: 11 | SWITCH: 20
+Average waiting: 57.200000 | Turnaround: 74.300000 | Response: 31.800000
+Throughput/100 ticks: 7.092199 | Useful CPU utilization: 78.014184%
+Context switches: 20 | Max continuous ready wait: 105 | Excessive-wait processes: 6
+Jain fairness (CPU service / turnaround): 0.449651765
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

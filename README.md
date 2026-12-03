@@ -69,6 +69,8 @@ failures return an error without publishing a partial successful run.
 | --switch-cost | 1 | Ticks charged when switching between different PIDs |
 | --quantum | 4 | Positive fixed quantum for RR |
 | --priority-preemptive | 1 | Priority mode. 0 selects non-preemptive |
+| --aadrr-a | 10 | AADRR rank weight on remaining CPU burst |
+| --aadrr-b | 5 | AADRR rank weight on priority number |
 | --priority-aging | 0 | Priority aging interval in ticks. 0 is off; values above 0 need --policy priority |
 | --tick-limit | 1000000 | Max elapsed ticks. Completion exactly at the limit succeeds |
 | --starvation-threshold | 50 | Strict threshold for excessive continuous READY wait |
@@ -161,20 +163,30 @@ complete the design where the attachments did not specify an exact rule:
   rank. Running or switch-reserved work stays selected. Blocked work returns
   to Q0 when its I/O completes. A boost keeps the completed-burst estimate.
 
-The Phase 3 draft names AADRR but leaves its decision rule open. This
-implementation uses a deterministic feedback rule (team review pending):
+AADRR follows Khan, Khan and Shah, "Agent-Based Adaptive Dynamic Round Robin
+(AADRR) Scheduling Algorithm", IEEE Access 13 (2025). It works in cycles. At
+the start of each cycle the agent (src/aadrr.c, start_cycle) observes every
+waiting READY process and decides on its own:
 
-- Maintain FIFO and one per-process completed-burst estimate, starting at 4
-  with the same history update as MLFQ. The policy reads no true or future
-  burst lengths.
-- At each dispatch observe that estimate and the ready count including the
-  selected process. With four or more ready entries use ceil(estimate / 2);
-  otherwise use the estimate. Bound the resulting quantum to [2,16].
-- Hold the quantum for that dispatch. At expiry, requeue at the tail if a
-  competitor is ready. In an empty queue renew the same slice until a
-  subsequent expiry with waiting work. Arrival and I/O alone do not preempt.
-- Every dispatch records the estimate, ready count and chosen quantum in the
-  trace. A W4 split reports choices before and after the arrival phase changes.
+- Rank = A x remaining CPU burst + B x priority number (defaults A = 10,
+  B = 5, the paper's best pair). Smaller rank runs first; ties by earlier
+  arrival, then smaller PID.
+- Dynamic time quantum (DTQ) = median remaining CPU burst of the cycle
+  (even count: round-half-up mean of the two middle values).
+- Each process in the cycle gets one turn of DTQ ticks. If its remaining burst
+  is at most DTQ + floor(sqrt(DTQ)), it may finish in that turn (the paper's
+  square-root rule, read so that a nearly finished job is not cut short).
+- Preempted processes, arrivals and I/O returns wait for the next cycle,
+  where ranks and the DTQ are recalculated. So a ready process waits at most
+  two cycles, which prevents starvation.
+- Arrivals and I/O never preempt. If nobody else is ready at expiry, the
+  process keeps the CPU with a renewed slice.
+
+The trace records each dispatch: estimate = cycle DTQ, quantum = slice given,
+ready_count = ready processes including the selected one. results.json
+reports aadrr_a, aadrr_b and aadrr_cycles. Like SJF/SRTF, the rank reads the
+CPU burst from the workload (oracle burst). The paper's worked example
+(bursts 8/4/6, priorities 2/1/3) gives the same order P2, P3, P1 and DTQ 6.
 
 ### Outputs and metrics
 
@@ -227,3 +239,28 @@ seven policies, and requires byte-identical traces and metrics. summary.csv
 contains the metrics and settings for all 28 runs. stress_replay.csv records the
 matched hashes. aadrr_decisions.csv contains each agent decision, and
 aadrr_w4_phases.csv summarizes quantum choices on either side of tick 160.
+
+## Web interface (FastAPI)
+
+The browser interface runs the same C simulator through a small FastAPI
+backend (web/backend/app.py). The backend writes the workload to a temp
+folder, calls build/simulator, and returns results.json plus merged Gantt
+segments. The page (web/frontend/index.html, Chart.js bundled locally) shows
+the metric tiles, an interactive Gantt chart, the quantum chosen at each
+dispatch (AADRR/MLFQ/RR), per-process metrics, and a 7-policy comparison.
+
+    make all
+    pip install -r web/backend/requirements.txt
+    uvicorn web.backend.app:app --reload
+    # open http://127.0.0.1:8000
+
+| Endpoint | Purpose |
+| --- | --- |
+| GET /api/workloads, /api/workloads/{name} | List and read workloads/*.csv |
+| GET /api/policies | Policy keys and names |
+| POST /api/simulate | Run one policy (workload name or custom csv + options) |
+| POST /api/compare | Run several policies on the same workload |
+| POST /api/gantt.png | Gantt chart drawn in Python with matplotlib |
+| GET /api/benchmark | benchmark-results/summary.csv as JSON |
+
+Set SIM_PATH if the simulator binary is somewhere else.

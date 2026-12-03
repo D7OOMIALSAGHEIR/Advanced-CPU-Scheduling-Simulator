@@ -54,6 +54,8 @@ static void usage(FILE *output, const char *program)
                   "  --quantum N               Fixed RR quantum (default 4)\n"
                   "  --priority-preemptive N   Priority mode (1 preemptive default, 0 non-preemptive)\n"
                   "  --priority-aging N        Priority aging interval in ticks (default 0 = off)\n"
+                  "  --aadrr-a N               AADRR rank weight on CPU burst (default 10)\n"
+                  "  --aadrr-b N               AADRR rank weight on priority (default 5)\n"
 #endif
                   "  --switch-cost N           Context-switch ticks (default 1)\n"
                   "  --tick-limit N            Maximum executed ticks (default 1000000)\n"
@@ -125,6 +127,20 @@ int main(int argc, char **argv)
                 options.rr_quantum = (int)n;
             } else {
                 options.priority_preemptive = n == 1;
+            }
+            continue;
+        }
+        bool is_a = strcmp(argv[i], "--aadrr-a") == 0;
+        if (is_a || strcmp(argv[i], "--aadrr-b") == 0) {
+            int64_t n;
+            if (!parse_option_number(argv[i + 1], &n) || n > 1000000) {
+                (void)fprintf(stderr, "Error: invalid value for %s\n", argv[i]);
+                return EXIT_FAILURE;
+            }
+            if (is_a) {
+                options.aadrr_a = (int)n;
+            } else {
+                options.aadrr_b = (int)n;
             }
             continue;
         }

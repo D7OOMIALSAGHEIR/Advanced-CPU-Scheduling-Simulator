@@ -161,10 +161,12 @@ bool simulation_write_json(FILE *output, const Workload *workload,
                       "\"priority_preemptive\": %s, \"priority_aging\": %" PRId64
                       ", \"dispatches\": %" PRId64
                       ", \"preemptions\": %" PRId64 ", \"boosts\": %zu, "
-                      "\"aging_promotions\": %zu},\n", result->rr_quantum,
+                      "\"aging_promotions\": %zu, \"aadrr_a\": %d, \"aadrr_b\": %d, "
+                      "\"aadrr_cycles\": %" PRId64 "},\n", result->rr_quantum,
                       result->priority_preemptive ? "true" : "false", result->priority_aging,
                       result->dispatches,
-                      result->preemptions, result->priority_boosts, result->aging_promotions);
+                      result->preemptions, result->priority_boosts, result->aging_promotions,
+                      result->aadrr_a, result->aadrr_b, result->aadrr_cycles);
     }
     (void)fprintf(output, "  \"processes\": [\n");
     for (size_t i = 0U; i < result->count; ++i) {

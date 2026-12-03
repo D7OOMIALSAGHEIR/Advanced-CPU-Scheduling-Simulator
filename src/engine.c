@@ -24,7 +24,7 @@ static bool fail(char *error, size_t size, const char *format, ...)
 
 EngineOptions engine_default_options(void)
 {
-    return (EngineOptions){POLICY_FCFS, 4, true, 0};
+    return (EngineOptions){POLICY_FCFS, 4, true, 0, 10, 5};
 }
 
 bool engine_parse_policy(const char *name, Policy *policy)
@@ -144,6 +144,10 @@ bool engine_run(const Workload *workload, const SimConfig *config,
         (options->priority_aging > 0 && options->policy != POLICY_PRIORITY)) {
         return fail(error, size, "priority aging must be >= 0 and needs the priority policy");
     }
+    if (options->aadrr_a < 0 || options->aadrr_b < 0 ||
+        (options->aadrr_a == 0 && options->aadrr_b == 0)) {
+        return fail(error, size, "AADRR weights must be >= 0 and not both 0");
+    }
     if (!workload_validate(workload, error, size) || !sim_validate_config(config, error, size)) {
         return false;
     }
@@ -179,6 +183,10 @@ bool engine_run(const Workload *workload, const SimConfig *config,
     } else if (options->policy == POLICY_PRIORITY) {
         (void)priority_set_preemptive(options->priority_preemptive);
         (void)priority_set_aging(options->priority_aging);
+    } else if (options->policy == POLICY_AADRR) {
+        (void)aadrr_set_weights(options->aadrr_a, options->aadrr_b);
+        result->aadrr_a = options->aadrr_a;
+        result->aadrr_b = options->aadrr_b;
     }
     if (policy.bind != NULL && !policy.bind(processes, workload->count)) {
         (void)fail(error, size, "cannot bind %s to the process table", policy.name);
@@ -308,6 +316,9 @@ bool engine_run(const Workload *workload, const SimConfig *config,
     if (trace != NULL && fflush(trace) != 0) {
         (void)fail(error, size, "cannot flush trace");
         goto cleanup;
+    }
+    if (options->policy == POLICY_AADRR) {
+        result->aadrr_cycles = aadrr_cycles();
     }
     sim_calculate_metrics(workload, config, result);
     ok = simulation_verify(workload, result, error, size);
