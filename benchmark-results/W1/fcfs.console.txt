@@ -1,0 +1,21 @@
+FCFS team simulator (1 tick = 1 ms)
+Dispatches: 20 | Preemptions: 0 | Boosts: 0 | Aging promotions: 0
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     15    0      111    90    111    0     51
+2    3       4        14    0     4      18     1     15     1     1
+3    5       3        5     11    19     120    99    115    14    80
+4    8       0        19    0     22     41     14    33     14    14
+5    10      1        6     13    42     123    94    113    32    57
+6    10      0        16    0     45     61     35    51     35    35
+7    13      1        6     11    65     125    95    112    52    52
+8    16      2        18    0     69     87     53    71     53    53
+9    17      5        8     11    88     129    93    112    71    71
+10   20      0        12    0     92     104    72    84     72    72
+Completed: 10/10 | Total: 129 | RUN: 110 | IDLE: 0 | SWITCH: 19
+Average waiting: 64.600000 | Turnaround: 81.700000 | Response: 34.400000
+Throughput/100 ticks: 7.751938 | Useful CPU utilization: 85.271318%
+Context switches: 19 | Max continuous ready wait: 80 | Excessive-wait processes: 7
+Jain fairness (CPU service / turnaround): 0.444164462
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

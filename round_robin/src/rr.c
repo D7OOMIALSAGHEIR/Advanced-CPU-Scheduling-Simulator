@@ -22,6 +22,7 @@
  * The quantum is configurable with rr_set_quantum(). Default = 4 ticks.
  */
 #include <stdio.h>
+#include <stdint.h>
 #include "scheduler.h"
 
 #define RR_DEFAULT_QUANTUM 4
@@ -37,7 +38,7 @@ static int quantum = RR_DEFAULT_QUANTUM;
 /* The "remaining" value of the running process at the moment it was
  * dispatched. We use it to know how long the process has been running:
  *     ticks used in this turn = slice_start_remaining - p->remaining      */
-static int slice_start_remaining = 0;
+static int64_t slice_start_remaining = 0;
 
 /* Change the quantum. Call it BEFORE the simulation starts.
  * Returns 0 if OK, or -1 if q is not valid (the old quantum is kept). */
@@ -121,7 +122,7 @@ static Process *rr_pick_next(void)
  * the quantum ends at used = quantum, 2*quantum, 3*quantum, ... */
 static int rr_should_preempt(Process *running)
 {
-    int used = slice_start_remaining - running->remaining;
+    int64_t used = slice_start_remaining - running->remaining;
 
     if (used <= 0)
         return 0;                      /* it has not run yet in this turn */
@@ -140,11 +141,11 @@ static void rr_on_exit(Process *p)
 
 /* The engine uses this variable to run Round Robin. */
 Scheduler rr_scheduler = {
-    "RR",
-    rr_init,
-    rr_on_arrival,
-    rr_on_unblock,
-    rr_pick_next,
-    rr_should_preempt,
-    rr_on_exit
+    .name = "RR",
+    .init = rr_init,
+    .on_arrival = rr_on_arrival,
+    .on_unblock = rr_on_unblock,
+    .pick_next = rr_pick_next,
+    .should_preempt = rr_should_preempt,
+    .on_exit = rr_on_exit,
 };

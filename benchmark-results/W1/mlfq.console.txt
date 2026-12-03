@@ -1,0 +1,21 @@
+MLFQ team simulator (1 tick = 1 ms)
+Dispatches: 32 | Preemptions: 12 | Boosts: 0 | Aging promotions: 3
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     15    0      52     31    52     0     17
+2    3       4        14    0     4      106    89    103    1     57
+3    5       3        5     11    9      58     37    53     4     17
+4    8       0        19    0     12     138    111   130    4     56
+5    10      1        6     13    17     64     35    54     7     23
+6    10      0        16    0     20     141    115   131    10    57
+7    13      1        6     11    28     71     41    58     15    18
+8    16      2        18    0     34     129    95    113    18    48
+9    17      5        8     11    39     80     44    63     22    22
+10   20      0        12    0     43     132    100   112    23    46
+Completed: 10/10 | Total: 141 | RUN: 110 | IDLE: 0 | SWITCH: 31
+Average waiting: 69.800000 | Turnaround: 86.900000 | Response: 10.400000
+Throughput/100 ticks: 7.092199 | Useful CPU utilization: 78.014184%
+Context switches: 31 | Max continuous ready wait: 57 | Excessive-wait processes: 3
+Jain fairness (CPU service / turnaround): 0.975915466
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

@@ -107,11 +107,11 @@ static void sjf_on_exit(Process *p)
 
 /* The engine uses this variable to run SJF. */
 Scheduler sjf_scheduler = {
-    "SJF",
-    sjf_init,
-    sjf_on_arrival,
-    sjf_on_unblock,
-    sjf_pick_next,
-    sjf_should_preempt,
-    sjf_on_exit
+    .name = "SJF",
+    .init = sjf_init,
+    .on_arrival = sjf_on_arrival,
+    .on_unblock = sjf_on_unblock,
+    .pick_next = sjf_pick_next,
+    .should_preempt = sjf_should_preempt,
+    .on_exit = sjf_on_exit,
 };

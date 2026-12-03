@@ -64,6 +64,18 @@ typedef struct {
     double throughput_per_100_ticks;
     double useful_cpu_utilization; /* Fraction, not percent. */
     double jain_fairness;
+    /* Integrated-engine metadata. A NULL policy name marks the reference CLI. */
+    const char *policy_name;
+    int rr_quantum;
+    bool priority_preemptive;
+    int64_t priority_aging;
+    int64_t dispatches;
+    int64_t preemptions;
+    size_t priority_boosts;
+    size_t aging_promotions;
+    int aadrr_a;          /* 0 unless the policy is AADRR. */
+    int aadrr_b;
+    int64_t aadrr_cycles;
 } SimResult;
 
 SimConfig sim_default_config(void);
@@ -77,6 +89,8 @@ bool simulation_run(const Workload *workload, const SimConfig *config,
                     FILE *trace, SimResult *result, char *error, size_t error_size);
 bool simulation_verify(const Workload *workload, const SimResult *result,
                        char *error, size_t error_size);
+void sim_calculate_metrics(const Workload *workload, const SimConfig *config,
+                           SimResult *result);
 void simulation_print(FILE *output, const Workload *workload,
                       const SimConfig *config, const SimResult *result);
 bool simulation_write_json(FILE *output, const Workload *workload,

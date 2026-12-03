@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPU Scheduling Simulator</title>
+<script src="/static/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1d2430; --muted: #687385; --line: #e3e6eb;
+    --accent: #2f5bd3; --switch: #b9c0cc; --idle: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 18px 28px; background: #1d2430; color: #fff; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 2px 0 0; color: #b8c0cc; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 28px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  main, aside { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  select, input, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+  textarea { font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; height: 120px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { margin-top: 14px; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: .55; cursor: wait; }
+  .opt { display: none; } .opt.show { display: block; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .gantt-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  .table-wrap { max-height: 340px; overflow: auto; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  .chart-box { position: relative; height: 260px; }
+  .err { color: #b3261e; background: #fdecea; border-radius: 6px; padding: 8px 10px; display: none; margin-top: 10px; }
+  .muted { color: var(--muted); }
+  .tooltip { position: fixed; pointer-events: none; background: #1d2430; color: #fff; padding: 5px 8px; border-radius: 5px; font-size: 12px; display: none; z-index: 10; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Advanced CPU Scheduling Simulator</h1>
+  <p>C11 scheduling engine · FastAPI backend · FCFS, Priority, RR, SJF, SRTF, MLFQ and AADRR</p>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="card">
+      <h2>Workload</h2>
+      <label for="workload">Choose a workload</label>
+      <select id="workload"></select>
+      <label for="csv">Processes (pid,arrival,priority,cpu[,io,cpu...])</label>
+      <textarea id="csv" spellcheck="false"></textarea>
+      <div class="hint">Edit the rows to run your own workload.</div>
+    </div>
+    <div class="card">
+      <h2>Scheduler</h2>
+      <label for="policy">Policy</label>
+      <select id="policy"></select>
+      <label for="switch">Context-switch cost (ticks)</label>
+      <input id="switch" type="number" min="0" value="1">
+      <div class="opt" data-for="rr">
+        <label for="quantum">Time quantum (ms)</label>
+        <input id="quantum" type="number" min="1" value="4">
+      </div>
+      <div class="opt" data-for="priority">
+        <div class="row2">
+          <div><label for="preempt">Mode</label>
+            <select id="preempt"><option value="1">Preemptive</option><option value="0">Non-preemptive</option></select></div>
+          <div><label for="aging">Aging interval</label><input id="aging" type="number" min="0" value="0"></div>
+        </div>
+        <div class="hint">Aging 0 = off.</div>
+      </div>
+      <div class="opt" data-for="aadrr">
+        <div class="row2">
+          <div><label for="a">Weight A (burst)</label><input id="a" type="number" min="0" value="10"></div>
+          <div><label for="b">Weight B (priority)</label><input id="b" type="number" min="0" value="5"></div>
+        </div>
+        <div class="hint">Rank = A × remaining burst + B × priority. Quantum = median burst of the cycle.</div>
+      </div>
+      <button id="run">Run simulation</button>
+      <button id="compare" class="secondary">Compare all 7 policies</button>
+      <div class="err" id="err"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card" id="summaryCard" style="display:none">
+      <h2 id="summaryTitle">Results</h2>
+      <div class="kpis" id="kpis"></div>
+    </div>
+
+    <div class="card" id="ganttCard" style="display:none">
+      <h2>Gantt chart</h2>
+      <div class="gantt-wrap"><svg id="gantt"></svg></div>
+      <div class="legend">
+        <span><i style="background:var(--switch)"></i>Context switch</span>
+        <span><i style="background:var(--idle);border:1px solid #d5d9df"></i>CPU idle</span>
+        <span>Top row = CPU timeline. Hover a bar for details.</span>
+      </div>
+    </div>
+
+    <div class="card" id="decisionCard" style="display:none">
+      <h2>Quantum chosen at each dispatch</h2>
+      <div class="chart-box"><canvas id="decisionChart"></canvas></div>
+      <div class="hint" id="decisionHint"></div>
+    </div>
+
+    <div class="card" id="procCard" style="display:none">
+      <h2>Per-process metrics (ms)</h2>
+      <div class="table-wrap"><table id="procTable"></table></div>
+    </div>
+
+    <div class="card" id="compareCard" style="display:none">
+      <h2>Policy comparison on the same workload</h2>
+      <div class="charts">
+        <div><div class="chart-box"><canvas id="cmpTimes"></canvas></div></div>
+        <div><div class="chart-box"><canvas id="cmpSwitches"></canvas></div></div>
+        <div><div class="chart-box"><canvas id="cmpUtil"></canvas></div></div>
+        <div><div class="chart-box"><canvas id="cmpFair"></canvas></div></div>
+      </div>
+      <div class="table-wrap" style="margin-top:14px"><table id="cmpTable"></table></div>
+    </div>
+
+    <div class="card" id="emptyCard">
+      <h2>Get started</h2>
+      <p class="muted">Pick a workload and a policy, then press <b>Run simulation</b>. Press <b>Compare all 7 policies</b> to see the trade-offs side by side.</p>
+    </div>
+  </main>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PALETTE = ["#2f5bd3","#e07a1f","#2a9d6f","#c23b5a","#7b4fc9","#1f9bb5","#b48a12","#5d6b7d",
+                 "#d1495b","#3d8b37","#8e5ea2","#1b7f9e","#cf7c2c","#4a6fdc","#9c6644","#2e8a8a"];
+const charts = {};
+let workloadCache = {};
+
+async function api(path, body) {
+  const res = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"},
+                                        body: JSON.stringify(body)} : undefined);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data));
+  return data;
+}
+
+function options() {
+  return {
+    csv: $("csv").value,
+    switch_cost: +$("switch").value || 0,
+    quantum: +$("quantum").value || 4,
+    priority_preemptive: $("preempt").value === "1",
+    priority_aging: +$("aging").value || 0,
+    aadrr_a: +$("a").value, aadrr_b: +$("b").value,
+  };
+}
+
+function showError(msg) { const e = $("err"); e.textContent = msg; e.style.display = msg ? "block" : "none"; }
+function busy(on) { $("run").disabled = $("compare").disabled = on; }
+const fmt = (x, d = 2) => (x === null || x === undefined) ? "–" : (+x).toFixed(d).replace(/\.00$/, "");
+
+function updateOptionPanels() {
+  document.querySelectorAll(".opt").forEach(el => el.classList.toggle("show", el.dataset.for === $("policy").value));
+}
+
+async function loadWorkload() {
+  const name = $("workload").value;
+  if (!workloadCache[name]) workloadCache[name] = (await api(`/api/workloads/${name}`)).csv;
+  $("csv").value = workloadCache[name];
+}
+
+function kpi(label, value) { return `<div class="kpi"><div class="v">${value}</div><div class="l">${label}</div></div>`; }
+
+function renderSummary(r) {
+  const s = r.summary;
+  $("summaryTitle").textContent = `${r.policy_name} — results`;
+  $("kpis").innerHTML = [
+    kpi("Avg waiting (ms)", fmt(s.average_waiting)),
+    kpi("Avg turnaround (ms)", fmt(s.average_turnaround)),
+    kpi("Avg response (ms)", fmt(s.average_response)),
+    kpi("Throughput / 100 ms", fmt(s.throughput_per_100_ticks)),
+    kpi("CPU utilization", fmt(s.useful_cpu_utilization * 100, 1) + "%"),
+    kpi("Context switches", s.context_switches),
+    kpi("Starvation (wait > threshold)", s.excessive_wait_processes),
+    kpi("Jain fairness", fmt(s.jain_fairness, 3)),
+  ].join("");
+  $("summaryCard").style.display = "block";
+}
+
+function renderGantt(r) {
+  const segs = r.gantt;
+  const total = r.summary.total_ticks || 1;
+  const pids = [...new Set(segs.filter(s => s.kind === "RUN").map(s => s.pid))].sort((a, b) => a - b);
+  const showLanes = pids.length <= 40;
+  const laneH = 22, top = 8, labelW = 56, axisH = 26;
+  const width = Math.max(820, Math.min(total * 14, 6000));
+  const scale = (width - labelW - 12) / total;
+  const rows = 1 + (showLanes ? pids.length : 0);
+  const height = top + rows * laneH + axisH;
+  const color = pid => PALETTE[(pids.indexOf(pid)) % PALETTE.length];
+  const x = t => labelW + t * scale;
+  let svg = "";
+  // Lane labels and guides
+  const lanes = ["CPU", ...(showLanes ? pids.map(p => "P" + p) : [])];
+  lanes.forEach((name, i) => {
+    const y = top + i * laneH;
+    svg += `<text x="6" y="${y + 15}" font-size="11" fill="#687385">${name}</text>`;
+    if (i > 0) svg += `<line x1="${labelW}" x2="${width - 8}" y1="${y + laneH - 1}" y2="${y + laneH - 1}" stroke="#f0f2f5"/>`;
+  });
+  for (const s of segs) {
+    const w = Math.max((s.end - s.start) * scale, 0.6);
+    const fill = s.kind === "RUN" ? color(s.pid) : s.kind === "SWITCH" ? "#b9c0cc" : "#eef0f3";
+    const label = s.kind === "RUN" ? `P${s.pid}` : s.kind === "SWITCH" ? `Switch → P${s.pid}` : "Idle";
+    const tip = `${label}: ${s.start}–${s.end} ms${s.quantum ? ` (quantum ${s.quantum})` : ""}`;
+    svg += `<rect x="${x(s.start)}" y="${top + 2}" width="${w}" height="${laneH - 4}" fill="${fill}" data-tip="${tip}"/>`;
+    if (s.kind === "RUN" && w > 22) svg += `<text x="${x(s.start) + w / 2}" y="${top + 15}" text-anchor="middle" font-size="10" fill="#fff" pointer-events="none">P${s.pid}</text>`;
+    if (showLanes && s.kind === "RUN") {
+      const y = top + (1 + pids.indexOf(s.pid)) * laneH;
+      svg += `<rect x="${x(s.start)}" y="${y + 3}" width="${w}" height="${laneH - 6}" rx="2" fill="${fill}" data-tip="${tip}"/>`;
+    }
+  }
+  // Time axis
+  const axisY = top + rows * laneH + 4;
+  const step = niceStep(total / Math.max(6, Math.floor(width / 90)));
+  for (let t = 0; t <= total; t += step) {
+    svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${axisY}" stroke="#e3e6eb"/>`;
+    svg += `<text x="${x(t)}" y="${axisY + 14}" text-anchor="middle" font-size="10" fill="#687385">${t}</text>`;
+  }
+  const el = $("gantt");
+  el.setAttribute("width", width); el.setAttribute("height", height + 6);
+  el.innerHTML = svg;
+  $("ganttCard").style.display = "block";
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+
+function chart(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), config);
+}
+
+function renderDecisions(r) {
+  const adaptive = ["aadrr", "mlfq", "rr"].includes(r.policy_key);
+  $("decisionCard").style.display = adaptive ? "block" : "none";
+  if (!adaptive) return;
+  const d = r.decisions;
+  const datasets = [{label: "Quantum given", data: d.map(p => ({x: p.time, y: p.quantum})),
+                     borderColor: "#2f5bd3", backgroundColor: "#2f5bd3", stepped: true, pointRadius: 2}];
+  if (r.policy_key === "aadrr")
+    datasets.push({label: "Cycle DTQ (median burst)", data: d.map(p => ({x: p.time, y: p.estimate})),
+                   borderColor: "#e07a1f", backgroundColor: "#e07a1f", stepped: true, pointRadius: 0, borderDash: [5, 4]});
+  chart("decisionChart", {type: "line", data: {datasets},
+    options: {maintainAspectRatio: false, parsing: false, animation: false,
+      scales: {x: {type: "linear", title: {display: true, text: "Time (ms)"}},
+               y: {beginAtZero: true, title: {display: true, text: "Ticks"}}}}});
+  $("decisionHint").textContent = r.policy_key === "aadrr"
+    ? `AADRR ran ${r.policy_details.aadrr_cycles} cycles with A=${r.policy_details.aadrr_a}, B=${r.policy_details.aadrr_b}. A slice above the DTQ means the square-root rule let the process finish.`
+    : "Quantum given to the process at each dispatch.";
+}
+
+function renderProcesses(r) {
+  const head = "<tr><th>PID</th><th>Arrival</th><th>Priority</th><th>CPU</th><th>I/O</th><th>First run</th><th>Finish</th><th>Waiting</th><th>Turnaround</th><th>Response</th><th>Max ready wait</th></tr>";
+  const body = r.processes.map(p => `<tr><td>P${p.pid}</td><td>${p.arrival}</td><td>${p.priority}</td><td>${p.cpu_time}</td><td>${p.io_time}</td><td>${p.first_run}</td><td>${p.completion}</td><td>${p.waiting}</td><td>${p.turnaround}</td><td>${p.response}</td><td${p.excessive_wait ? ' style="color:#b3261e;font-weight:600"' : ""}>${p.max_continuous_ready_wait}</td></tr>`).join("");
+  $("procTable").innerHTML = head + body;
+  $("procCard").style.display = "block";
+}
+
+function renderCompare(list) {
+  const labels = list.map(r => r.policy.toUpperCase());
+  const colors = list.map(r => r.policy === "aadrr" ? "#2f5bd3" : "#9aa5b5");
+  const base = {maintainAspectRatio: false, animation: false, plugins: {legend: {position: "bottom"}}};
+  chart("cmpTimes", {type: "bar", data: {labels, datasets: [
+      {label: "Avg waiting", data: list.map(r => r.summary.average_waiting), backgroundColor: "#2f5bd3"},
+      {label: "Avg turnaround", data: list.map(r => r.summary.average_turnaround), backgroundColor: "#e07a1f"},
+      {label: "Avg response", data: list.map(r => r.summary.average_response), backgroundColor: "#2a9d6f"}]},
+    options: {...base, plugins: {...base.plugins, title: {display: true, text: "Average times (ms, lower is better)"}}}});
+  chart("cmpSwitches", {type: "bar", data: {labels, datasets: [{label: "Context switches", data: list.map(r => r.summary.context_switches), backgroundColor: colors}]},
+    options: {...base, plugins: {legend: {display: false}, title: {display: true, text: "Context switches (lower = less overhead)"}}}});
+  chart("cmpUtil", {type: "bar", data: {labels, datasets: [
+      {label: "CPU utilization %", data: list.map(r => +(r.summary.useful_cpu_utilization * 100).toFixed(2)), backgroundColor: colors}]},
+    options: {...base, plugins: {legend: {display: false}, title: {display: true, text: "Useful CPU utilization (%)"}}, scales: {y: {beginAtZero: true, max: 100}}}});
+  chart("cmpFair", {type: "bar", data: {labels, datasets: [
+      {label: "Jain fairness", data: list.map(r => r.summary.jain_fairness), backgroundColor: colors}]},
+    options: {...base, plugins: {legend: {display: false}, title: {display: true, text: "Jain fairness index (1 = perfectly fair)"}}, scales: {y: {beginAtZero: true, max: 1}}}});
+  const head = "<tr><th>Policy</th><th>Avg wait</th><th>Avg turnaround</th><th>Avg response</th><th>Throughput/100</th><th>CPU util.</th><th>Switches</th><th>Starving</th><th>Fairness</th></tr>";
+  const best = k => Math.min(...list.map(r => r.summary[k]));
+  const cell = (r, k, d = 2) => `<td${r.summary[k] === best(k) ? ' style="font-weight:700"' : ""}>${fmt(r.summary[k], d)}</td>`;
+  $("cmpTable").innerHTML = head + list.map(r => `<tr><td>${r.name}</td>${cell(r, "average_waiting")}${cell(r, "average_turnaround")}${cell(r, "average_response")}<td>${fmt(r.summary.throughput_per_100_ticks)}</td><td>${fmt(r.summary.useful_cpu_utilization * 100, 1)}%</td>${cell(r, "context_switches", 0)}${cell(r, "excessive_wait_processes", 0)}<td>${fmt(r.summary.jain_fairness, 3)}</td></tr>`).join("");
+  $("compareCard").style.display = "block";
+}
+
+async function run() {
+  showError(""); busy(true);
+  try {
+    const r = await api("/api/simulate", {...options(), policy: $("policy").value});
+    $("emptyCard").style.display = "none";
+    renderSummary(r); renderGantt(r); renderDecisions(r); renderProcesses(r);
+  } catch (e) { showError(e.message); } finally { busy(false); }
+}
+
+async function compare() {
+  showError(""); busy(true);
+  try {
+    const list = await api("/api/compare", options());
+    $("emptyCard").style.display = "none";
+    renderCompare(list);
+    $("compareCard").scrollIntoView({behavior: "smooth"});
+  } catch (e) { showError(e.message); } finally { busy(false); }
+}
+
+// Tooltips for Gantt bars
+$("gantt").addEventListener("mousemove", e => {
+  const t = e.target.getAttribute && e.target.getAttribute("data-tip"); const tip = $("tip");
+  if (t) { tip.textContent = t; tip.style.display = "block"; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px"; }
+  else tip.style.display = "none";
+});
+$("gantt").addEventListener("mouseleave", () => $("tip").style.display = "none");
+
+(async function init() {
+  try {
+    const [pols, wls] = await Promise.all([api("/api/policies"), api("/api/workloads")]);
+    $("policy").innerHTML = pols.map(p => `<option value="${p.key}"${p.key === "aadrr" ? " selected" : ""}>${p.name} (${p.key.toUpperCase()})</option>`).join("");
+    $("workload").innerHTML = wls.map(w => `<option value="${w.name}">${w.name} — ${w.processes} processes</option>`).join("");
+    updateOptionPanels();
+    await loadWorkload();
+  } catch (e) { showError("Cannot reach the backend: " + e.message); }
+  $("policy").addEventListener("change", updateOptionPanels);
+  $("workload").addEventListener("change", loadWorkload);
+  $("run").addEventListener("click", run);
+  $("compare").addEventListener("click", compare);
+})();
+</script>
+</body>
+</html>

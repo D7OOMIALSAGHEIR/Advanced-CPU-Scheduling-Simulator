@@ -18,11 +18,22 @@
  *      if still equal, the smaller PID wins (same tie rule as SJF/SRTF).
  *   3) We preempt ONLY if the waiting process is STRICTLY higher priority.
  *      Equal priority never preempts: a switch costs time and gains nothing.
- *   4) NO aging. This is on purpose: fixed priority CAN starve low-priority
- *      processes (workload W2 shows it). Aging and boost belong to the
- *      Adaptive MLFQ, which is the scheduler that fixes this problem.
+ *   4) Aging is OFF by default, so fixed priority CAN starve low-priority
+ *      processes (workload W2 shows it). The integrated simulator offers
+ *      optional aging (see below); the Phase 2 build has none.
  *
  * The mode is configurable with priority_set_preemptive(). Default = 1.
+ *
+ * Optional aging (integrated build only, -DTEAM_SIMULATOR): with interval
+ * A > 0 the policy keeps an EFFECTIVE priority per process. It equals the
+ * base priority (p->priority, never modified) whenever the process enters
+ * the ready list. Every A consecutive ticks in the ready list since entry or
+ * since its last promotion lower the effective number by 1 (never below 0).
+ * A dispatched process keeps the effective priority it was picked with
+ * until it re-enters the ready list (then it restarts from its base).
+ * Ranking and preemption both use effective priorities: a waiting process
+ * preempts only if its effective priority is strictly smaller than the
+ * running process's effective priority. A = 0 (default) disables aging.
  */
 #include <stdio.h>
 #include "scheduler.h"
@@ -32,6 +43,41 @@ static Process *ready_head = NULL;
 
 /* 1 = preemptive (default), 0 = non-preemptive. */
 static int preemptive = 1;
+
+#ifdef TEAM_SIMULATOR
+/* Aging interval in ticks. 0 = aging OFF (default). */
+static int64_t aging_interval = 0;
+static int effective[SIM_MAX_PROCESSES];   /* indexed by p->index         */
+static int64_t aging_since[SIM_MAX_PROCESSES]; /* entry or last promotion */
+
+/* Change the aging interval. Call it BEFORE the simulation starts.
+ * Returns 0 if OK, or -1 if the value is negative (old value is kept). */
+int priority_set_aging(int64_t interval)
+{
+    if (interval < 0)
+        return -1;
+    aging_interval = interval;
+    return 0;
+}
+
+/* The priority used for ranking and preemption (effective priority). */
+static int rank_of(const Process *p)
+{
+    return effective[p->index];
+}
+
+/* (Re)start aging from the base priority when p enters the ready list. */
+static void start_aging(Process *p)
+{
+    effective[p->index] = p->priority;
+    aging_since[p->index] = p->ready_since;
+}
+#else
+static int rank_of(const Process *p)
+{
+    return p->priority;
+}
+#endif
 
 /* Change the mode. Call it BEFORE the simulation starts.
  * Returns 0 if OK, or -1 if the value is not 0 or 1 (old mode is kept). */
@@ -76,21 +122,29 @@ static void add_to_ready(Process *p)
 /* A new process arrived -> put it in the ready list. */
 static void prio_on_arrival(Process *p)
 {
+#ifdef TEAM_SIMULATOR
+    start_aging(p);
+#endif
     add_to_ready(p);
 }
 
 /* A process is ready again (back from I/O, or it was preempted).
- * Its priority does not change (fixed priority, rule 4). */
+ * Its base priority does not change; aging restarts from it. */
 static void prio_on_unblock(Process *p)
 {
+#ifdef TEAM_SIMULATOR
+    start_aging(p);
+#endif
     add_to_ready(p);
 }
 
 /* Returns 1 if process a should run BEFORE process b, otherwise 0. */
 static int is_better(Process *a, Process *b)
 {
-    if (a->priority != b->priority)
-        return a->priority < b->priority;     /* higher priority wins */
+    int ra = rank_of(a);
+    int rb = rank_of(b);
+    if (ra != rb)
+        return ra < rb;                       /* higher priority wins */
     if (a->arrival != b->arrival)
         return a->arrival < b->arrival;       /* earlier arrival wins */
     return a->pid < b->pid;                   /* smaller PID wins     */
@@ -140,7 +194,7 @@ static int prio_should_preempt(Process *running)
     Process *cur = ready_head;
 
     while (cur != NULL) {
-        if (cur->priority < running->priority)
+        if (rank_of(cur) < rank_of(running))
             return 1;
         cur = cur->next;
     }
@@ -153,13 +207,37 @@ static void prio_on_exit(Process *p)
     (void)p;   /* not used */
 }
 
+#ifdef TEAM_SIMULATOR
+/* Boundary hook: promote waiting processes by one level every A ticks.
+ * The reserved/running process is not in the ready list and is not aged. */
+static BoundaryEvents prio_boundary(int64_t now, Process *active)
+{
+    BoundaryEvents events = {0};
+    (void)active;
+    if (aging_interval == 0)
+        return events;
+    for (Process *cur = ready_head; cur != NULL; cur = cur->next) {
+        size_t i = cur->index;
+        if (effective[i] > 0 && now - aging_since[i] >= aging_interval) {
+            --effective[i];
+            aging_since[i] = now;
+            ++events.aged;
+        }
+    }
+    return events;
+}
+#endif
+
 /* The engine uses this variable to run Priority scheduling. */
 Scheduler priority_scheduler = {
-    "PRIORITY",
-    prio_init,
-    prio_on_arrival,
-    prio_on_unblock,
-    prio_pick_next,
-    prio_should_preempt,
-    prio_on_exit
+    .name = "PRIORITY",
+    .init = prio_init,
+    .on_arrival = prio_on_arrival,
+    .on_unblock = prio_on_unblock,
+    .pick_next = prio_pick_next,
+    .should_preempt = prio_should_preempt,
+    .on_exit = prio_on_exit,
+#ifdef TEAM_SIMULATOR
+    .boundary = prio_boundary,
+#endif
 };

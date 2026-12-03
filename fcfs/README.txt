@@ -14,7 +14,8 @@ FILES
   include/fcfs.h       Circular FIFO and FCFS policy operations.
   src/fcfs.c          Policy implementation, separate from simulation mechanics.
   include/simulation.h Shared process, configuration, result, and engine API.
-  src/simulation.c    Tick engine, state changes, metrics, trace and JSON output.
+  src/simulation.c    Reference tick engine and trace output.
+  src/results.c       Shared configuration, metrics and JSON output.
   src/workload.c      CSV parsing and workload validation.
   src/main.c          Command-line demonstration program.
   tests/test_fcfs.c   C test harness and deterministic stress generator.
@@ -47,13 +48,13 @@ MinGW or MinGW-w64 on PATH, use:
 
 If GNU make is unavailable, use these direct POSIX commands:
   mkdir -p build
-  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/main.c -lm -o build/fcfs
-  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c tests/test_fcfs.c -lm -o build/test_fcfs
+  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/results.c src/main.c -lm -o build/fcfs
+  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/results.c tests/test_fcfs.c -lm -o build/test_fcfs
   ./build/test_fcfs
 Or use these direct commands in Windows PowerShell with clang on PATH:
   New-Item -ItemType Directory -Path build -Force
-  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/main.c -lm -o build/fcfs.exe
-  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c tests/test_fcfs.c -lm -o build/test_fcfs.exe
+  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/results.c src/main.c -lm -o build/fcfs.exe
+  clang -std=c11 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -O2 -Iinclude src/fcfs.c src/simulation.c src/workload.c src/results.c tests/test_fcfs.c -lm -o build/test_fcfs.exe
   .\build\test_fcfs.exe
 The harness also launches the CLI in build/; build both programs before running
 it. Run from the package root so evidence paths exist. FCFS_TEST_PROGRAM can
@@ -203,7 +204,8 @@ The intended repository location is fcfs/ on feature/fcfs, alongside the other
 members' algorithm folders. The source package does not itself establish that
 a push or merge has occurred. For team integration, keep the shared engine and
 main once they exist; link src/fcfs.c and integration/team_fcfs.c to that engine.
-Do not add the reference src/main.c or src/simulation.c to another engine build.
+The final root Makefile reuses src/main.c as its only CLI entry point and
+links the shared engine instead of the reference src/simulation.c.
 Replace the fixture include path with the finalized shared include path and
 recheck callback signatures. Agree on PCB ownership, event order, time units,
 context-switch conventions, and metrics before comparing policies.

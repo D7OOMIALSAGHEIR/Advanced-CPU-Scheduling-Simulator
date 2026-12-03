@@ -1,0 +1,31 @@
+MLFQ team simulator (1 tick = 1 ms)
+Dispatches: 160 | Preemptions: 112 | Boosts: 4 | Aging promotions: 77
+Switch cost: 1 | Tick limit: 1000000 | Excessive-wait threshold: 50
+PID  Arrival Priority CPU   I/O   First  Finish Wait  Turn   Resp  MaxReady
+1    0       1        6     16    0      43     21    43     0     16
+2    3       2        5     14    4      46     24    43     1     15
+3    6       1        7     14    7      56     29    50     1     17
+4    9       3        7     16    10     62     30    53     1     16
+5    12      4        7     16    18     66     31    54     6     16
+6    15      1        5     16    24     68     32    53     9     14
+7    18      4        7     18    26     74     31    56     8     18
+8    21      4        5     14    33     70     30    49     12    13
+9    160     1        46    1     161    800    593   640    1     66
+10   162     2        38    2     166    715    513   553    4     66
+11   164     3        38    3     171    702    497   538    7     66
+12   166     4        46    3     176    808    593   642    10    66
+13   168     2        46    3     181    811    594   643    13    66
+14   170     4        42    1     186    773    560   603    16    66
+15   172     4        42    3     191    788    571   616    19    71
+16   174     4        42    2     196    743    525   569    22    76
+17   176     1        50    2     205    817    589   641    29    66
+18   178     3        42    3     210    756    533   578    32    71
+19   180     1        46    1     215    814    587   634    35    76
+20   182     0        46    2     220    820    590   638    38    76
+Completed: 20/20 | Total: 820 | RUN: 573 | IDLE: 88 | SWITCH: 159
+Average waiting: 348.650000 | Turnaround: 384.800000 | Response: 13.200000
+Throughput/100 ticks: 2.439024 | Useful CPU utilization: 69.878049%
+Context switches: 159 | Max continuous ready wait: 76 | Excessive-wait processes: 12
+Jain fairness (CPU service / turnaround): 0.921885063
+Invariants: PASS
+Excessive waiting is an indicator, not proof of indefinite starvation.

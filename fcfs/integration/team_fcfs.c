@@ -120,6 +120,11 @@ static void on_exit(Process *process)
 }
 
 Scheduler fcfs_scheduler = {
-    "FCFS", policy_init, enqueue_process, enqueue_process,
-    pick_next, should_preempt, on_exit
+    .name = "FCFS",
+    .init = policy_init,
+    .on_arrival = enqueue_process,
+    .on_unblock = enqueue_process,
+    .pick_next = pick_next,
+    .should_preempt = should_preempt,
+    .on_exit = on_exit,
 };

@@ -1,0 +1,35 @@
+{
+  "policy": "SRTF",
+  "tick_ms": 1,
+  "config": {"switch_cost": 1, "tick_limit": 1000000, "starvation_threshold": 50},
+  "policy_details": {"rr_quantum": 0, "priority_preemptive": false, "priority_aging": 0, "dispatches": 23, "preemptions": 3, "boosts": 0, "aging_promotions": 0, "aadrr_a": 0, "aadrr_b": 0, "aadrr_cycles": 0},
+  "processes": [
+    {"pid": 1, "arrival": 0, "priority": 1, "state": "DONE", "cpu_time": 6, "io_time": 15, "first_run": 0, "completion": 27, "waiting": 6, "turnaround": 27, "response": 0, "max_continuous_ready_wait": 5, "excessive_wait": false},
+    {"pid": 2, "arrival": 3, "priority": 4, "state": "DONE", "cpu_time": 14, "io_time": 0, "first_run": 4, "completion": 63, "waiting": 46, "turnaround": 60, "response": 1, "max_continuous_ready_wait": 36, "excessive_wait": false},
+    {"pid": 3, "arrival": 5, "priority": 3, "state": "DONE", "cpu_time": 5, "io_time": 11, "first_run": 6, "completion": 25, "waiting": 4, "turnaround": 20, "response": 1, "max_continuous_ready_wait": 2, "excessive_wait": false},
+    {"pid": 4, "arrival": 8, "priority": 0, "state": "DONE", "cpu_time": 19, "io_time": 0, "first_run": 113, "completion": 132, "waiting": 105, "turnaround": 124, "response": 105, "max_continuous_ready_wait": 105, "excessive_wait": true},
+    {"pid": 5, "arrival": 10, "priority": 1, "state": "DONE", "cpu_time": 6, "io_time": 13, "first_run": 11, "completion": 40, "waiting": 11, "turnaround": 30, "response": 1, "max_continuous_ready_wait": 9, "excessive_wait": false},
+    {"pid": 6, "arrival": 10, "priority": 0, "state": "DONE", "cpu_time": 16, "io_time": 0, "first_run": 77, "completion": 93, "waiting": 67, "turnaround": 83, "response": 67, "max_continuous_ready_wait": 67, "excessive_wait": true},
+    {"pid": 7, "arrival": 13, "priority": 1, "state": "DONE", "cpu_time": 6, "io_time": 11, "first_run": 19, "completion": 42, "waiting": 12, "turnaround": 29, "response": 6, "max_continuous_ready_wait": 6, "excessive_wait": false},
+    {"pid": 8, "arrival": 16, "priority": 2, "state": "DONE", "cpu_time": 18, "io_time": 0, "first_run": 94, "completion": 112, "waiting": 78, "turnaround": 96, "response": 78, "max_continuous_ready_wait": 78, "excessive_wait": true},
+    {"pid": 9, "arrival": 17, "priority": 5, "state": "DONE", "cpu_time": 8, "io_time": 11, "first_run": 34, "completion": 56, "waiting": 20, "turnaround": 39, "response": 17, "max_continuous_ready_wait": 17, "excessive_wait": false},
+    {"pid": 10, "arrival": 20, "priority": 0, "state": "DONE", "cpu_time": 12, "io_time": 0, "first_run": 64, "completion": 76, "waiting": 44, "turnaround": 56, "response": 44, "max_continuous_ready_wait": 44, "excessive_wait": false}
+  ],
+  "summary": {
+    "completed": 10,
+    "total_ticks": 132,
+    "run_ticks": 110,
+    "idle_ticks": 0,
+    "switch_ticks": 22,
+    "context_switches": 22,
+    "average_waiting": 39.3,
+    "average_turnaround": 56.4,
+    "average_response": 32,
+    "throughput_per_100_ticks": 7.57575757576,
+    "useful_cpu_utilization": 0.833333333333,
+    "max_continuous_ready_wait": 105,
+    "excessive_wait_processes": 3,
+    "jain_fairness": 0.98532773294,
+    "invariants_passed": true
+  }
+}
