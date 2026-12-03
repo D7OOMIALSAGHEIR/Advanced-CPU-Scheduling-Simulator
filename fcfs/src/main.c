@@ -53,6 +53,7 @@ static void usage(FILE *output, const char *program)
                   "  --policy NAME             fcfs, priority, rr, sjf, srtf, mlfq, aadrr (default fcfs)\n"
                   "  --quantum N               Fixed RR quantum (default 4)\n"
                   "  --priority-preemptive N   Priority mode (1 preemptive default, 0 non-preemptive)\n"
+                  "  --priority-aging N        Priority aging interval in ticks (default 0 = off)\n"
 #endif
                   "  --switch-cost N           Context-switch ticks (default 1)\n"
                   "  --tick-limit N            Maximum executed ticks (default 1000000)\n"
@@ -127,6 +128,14 @@ int main(int argc, char **argv)
             }
             continue;
         }
+        if (strcmp(argv[i], "--priority-aging") == 0) {
+            if (!parse_option_number(argv[i + 1], &options.priority_aging)) {
+                (void)fprintf(stderr, "Error: invalid value '%s' for --priority-aging (range 0..%" PRId64 ")\n",
+                              argv[i + 1], SIM_MAX_TIME);
+                return EXIT_FAILURE;
+            }
+            continue;
+        }
 #endif
         if (strcmp(argv[i], "--trace") == 0) {
             trace_path = argv[i + 1];
@@ -151,6 +160,12 @@ int main(int argc, char **argv)
             }
         }
     }
+#ifdef TEAM_SIMULATOR
+    if (options.priority_aging > 0 && options.policy != POLICY_PRIORITY) {
+        (void)fprintf(stderr, "Error: --priority-aging requires --policy priority\n");
+        return EXIT_FAILURE;
+    }
+#endif
     char error[SIM_ERROR_SIZE];
     if (!sim_validate_config(&config, error, sizeof(error))) {
         (void)fprintf(stderr, "Error: %s\n", error);

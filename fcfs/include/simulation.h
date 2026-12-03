@@ -68,6 +68,7 @@ typedef struct {
     const char *policy_name;
     int rr_quantum;
     bool priority_preemptive;
+    int64_t priority_aging;
     int64_t dispatches;
     int64_t preemptions;
     size_t priority_boosts;

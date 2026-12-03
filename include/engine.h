@@ -12,6 +12,7 @@ typedef struct {
     Policy policy;
     int rr_quantum;
     bool priority_preemptive;
+    int64_t priority_aging; /* 0 = off; only valid with POLICY_PRIORITY. */
 } EngineOptions;
 
 EngineOptions engine_default_options(void);

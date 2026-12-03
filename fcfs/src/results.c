@@ -158,10 +158,12 @@ bool simulation_write_json(FILE *output, const Workload *workload,
                   config->switch_cost, config->tick_limit, config->starvation_threshold);
     if (result->policy_name != NULL) {
         (void)fprintf(output, "  \"policy_details\": {\"rr_quantum\": %d, "
-                      "\"priority_preemptive\": %s, \"dispatches\": %" PRId64
+                      "\"priority_preemptive\": %s, \"priority_aging\": %" PRId64
+                      ", \"dispatches\": %" PRId64
                       ", \"preemptions\": %" PRId64 ", \"boosts\": %zu, "
                       "\"aging_promotions\": %zu},\n", result->rr_quantum,
-                      result->priority_preemptive ? "true" : "false", result->dispatches,
+                      result->priority_preemptive ? "true" : "false", result->priority_aging,
+                      result->dispatches,
                       result->preemptions, result->priority_boosts, result->aging_promotions);
     }
     (void)fprintf(output, "  \"processes\": [\n");

@@ -24,7 +24,7 @@ static bool fail(char *error, size_t size, const char *format, ...)
 
 EngineOptions engine_default_options(void)
 {
-    return (EngineOptions){POLICY_FCFS, 4, true};
+    return (EngineOptions){POLICY_FCFS, 4, true, 0};
 }
 
 bool engine_parse_policy(const char *name, Policy *policy)
@@ -140,6 +140,10 @@ bool engine_run(const Workload *workload, const SimConfig *config,
         options->rr_quantum <= 0 || result == NULL) {
         return fail(error, size, "invalid simulation options");
     }
+    if (options->priority_aging < 0 ||
+        (options->priority_aging > 0 && options->policy != POLICY_PRIORITY)) {
+        return fail(error, size, "priority aging must be >= 0 and needs the priority policy");
+    }
     if (!workload_validate(workload, error, size) || !sim_validate_config(config, error, size)) {
         return false;
     }
@@ -156,6 +160,7 @@ bool engine_run(const Workload *workload, const SimConfig *config,
     result->rr_quantum = options->policy == POLICY_RR ? options->rr_quantum : 0;
     result->priority_preemptive = options->policy == POLICY_PRIORITY &&
                                   options->priority_preemptive;
+    result->priority_aging = options->policy == POLICY_PRIORITY ? options->priority_aging : 0;
     for (size_t i = 0; i < workload->count; ++i) {
         Process *p = &processes[i];
         p->spec = &workload->processes[i];
@@ -173,6 +178,7 @@ bool engine_run(const Workload *workload, const SimConfig *config,
         (void)rr_set_quantum(options->rr_quantum);
     } else if (options->policy == POLICY_PRIORITY) {
         (void)priority_set_preemptive(options->priority_preemptive);
+        (void)priority_set_aging(options->priority_aging);
     }
     if (policy.bind != NULL && !policy.bind(processes, workload->count)) {
         (void)fail(error, size, "cannot bind %s to the process table", policy.name);

@@ -69,6 +69,7 @@ failures return an error without publishing a partial successful run.
 | --switch-cost | 1 | Ticks charged when switching between different PIDs |
 | --quantum | 4 | Positive fixed quantum for RR |
 | --priority-preemptive | 1 | Priority mode. 0 selects non-preemptive |
+| --priority-aging | 0 | Priority aging interval in ticks. 0 is off; values above 0 need --policy priority |
 | --tick-limit | 1000000 | Max elapsed ticks. Completion exactly at the limit succeeds |
 | --starvation-threshold | 50 | Strict threshold for excessive continuous READY wait |
 | --trace | trace.csv | Per-tick CSV |
@@ -119,6 +120,19 @@ original arrival, then PID. SJF does not preempt, and SRTF preempts only for a
 strictly shorter remaining time. Fixed Priority ranks by smaller priority
 number, then original arrival, then PID. In preemptive mode only a strictly
 higher priority preempts. These baselines preserve their Phase 2 tie rules.
+
+Optional Priority aging (--priority-aging A, A > 0) never changes the
+workload priority. A process enters the ready list at its base priority.
+Every A consecutive READY ticks since entry or its last promotion lower its
+effective number by 1, down to 0, at boundary step 3. Only processes in the
+ready list age, so a switch-reserved or running process does not. A dispatched
+process keeps the effective priority it was picked with and returns to its
+base only when it re-enters the ready list (arrival, I/O return or requeue
+after preemption). Ranking uses the effective priority with the same tie rule.
+A waiting process preempts only when its effective priority is strictly
+smaller than the running process's effective priority. Promotions are reported as aging_promotions and in the trace's aged
+column, and results.json records priority_aging. With A = 0 the schedule is
+unchanged.
 
 ### Adaptive policy decisions for team review
 

@@ -45,5 +45,6 @@ extern Scheduler aadrr_scheduler;
 
 int rr_set_quantum(int quantum);
 int priority_set_preemptive(int enabled);
+int priority_set_aging(int64_t interval); /* 0 = off; -1 if negative. */
 
 #endif
