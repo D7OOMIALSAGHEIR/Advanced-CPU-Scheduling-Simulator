@@ -1,6 +1,6 @@
 # Advanced CPU Scheduling Simulator
 
-This ICS 433 project (Operating Systems) simulates one CPU in 1 ms ticks. One C11 executable runs
+This ICS 433 project (Operating Systems) simulates one CPU in 1 ms time quantum. One C11 executable runs
 FCFS, Fixed Priority, Round Robin (RR), SJF, SRTF, MLFQ and Agent-Based
 Adaptive Dynamic Round Robin (AADRR) against the same CPU/I/O workload.
 The policy modules from Phase 2 remain individually testable.
